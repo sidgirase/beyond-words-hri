@@ -18,23 +18,180 @@ let sessionData = {
 
 let trialStartTime = null;
 let currentTrialData = {};
+let robotTelemetry = null;
 
 function showScreen(screenId) {
     document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
-    document.getElementById(`screen-${screenId}`).classList.remove('hidden');
+    const target = document.getElementById(`screen-${screenId}`);
+    if (target) {
+        target.classList.remove('hidden');
+    }
     
     // Show floating admin button only if user is in-study
-    if(screenId !== 'admin-login' && screenId !== 'admin-dashboard') {
-        document.getElementById('admin-float-btn').classList.remove('hidden');
-    } else {
-        document.getElementById('admin-float-btn').classList.add('hidden');
+    const adminFloat = document.getElementById('admin-float-btn');
+    if (adminFloat) {
+        if (screenId !== 'admin-login' && screenId !== 'admin-dashboard') {
+            adminFloat.classList.remove('hidden');
+        } else {
+            adminFloat.classList.add('hidden');
+        }
     }
 }
 
-// --- ADMIN LOGIC ---
+// --- ROBOT TELEMETRY & STATUS POLLING ---
+async function fetchRobotStatus() {
+    try {
+        const res = await fetch('/api/robot/status');
+        if (res.ok) {
+            const data = await res.json();
+            robotTelemetry = data;
+            updateRobotUI(data);
+        } else {
+            updateRobotUI({ status: 'offline', backend: 'NONE' });
+        }
+    } catch (e) {
+        updateRobotUI({ status: 'offline', backend: 'NONE' });
+    }
+}
+
+function updateRobotUI(data) {
+    // Admin Dashboard Pill
+    const adminPill = document.getElementById('admin-robot-status-pill');
+    if (adminPill) {
+        if (data.status === 'online') {
+            if (data.backend === 'REMOTE_STRETCH') {
+                adminPill.className = "px-4 py-2 rounded-full text-xs font-mono font-bold bg-green-100 text-green-800 border border-green-300";
+                adminPill.innerHTML = `🟢 Stretch 2 Hardware Online (${data.robot?.mode || 'REAL'})`;
+            } else {
+                adminPill.className = "px-4 py-2 rounded-full text-xs font-mono font-bold bg-blue-100 text-blue-800 border border-blue-300";
+                adminPill.innerHTML = `🟡 Local Stretch Controller (Mock Ready)`;
+            }
+        } else {
+            adminPill.className = "px-4 py-2 rounded-full text-xs font-mono font-bold bg-red-100 text-red-800 border border-red-300";
+            adminPill.innerHTML = `🔴 Stretch 2 Offline`;
+        }
+    }
+
+    // Telemetry readout
+    const readout = document.getElementById('admin-telemetry-readout');
+    if (readout && data.robot) {
+        const v = data.robot.battery_voltage || '--';
+        const lid = data.lidar?.forward_clearance_m || '--';
+        readout.innerText = `Battery: ${v}V | Lidar Clear: ${lid}m`;
+    }
+
+    // Trial Screen HUD
+    const hud = document.getElementById('trial-hud-badge');
+    if (hud) {
+        if (data.status === 'online') {
+            hud.className = "text-xs bg-green-50 text-green-700 px-3 py-1.5 rounded-full font-mono border border-green-200";
+            hud.innerText = data.backend === 'REMOTE_STRETCH' ? "🟢 Stretch 2 Connected" : "🟢 Stretch System Ready";
+        } else {
+            hud.className = "text-xs bg-yellow-50 text-yellow-700 px-3 py-1.5 rounded-full font-mono border border-yellow-200";
+            hud.innerText = "🟡 Standby Mode";
+        }
+    }
+}
+
+// Poll every 3 seconds
+setInterval(fetchRobotStatus, 3000);
+fetchRobotStatus();
+
+// --- HARDWARE DIAGNOSTICS & ADMIN TOOLS ---
+async function saveRobotConfig() {
+    const url = document.getElementById('admin-robot-url').value.trim();
+    if (!url) return;
+    try {
+        await fetch('/api/robot/config', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ robot_url: url })
+        });
+        alert(`Updated Robot Server Endpoint to: ${url}`);
+        fetchRobotStatus();
+    } catch (e) {
+        alert("Failed to save config: " + e);
+    }
+}
+
+async function checkRobotConnection() {
+    await fetchRobotStatus();
+    if (robotTelemetry && robotTelemetry.status === 'online') {
+        alert(`Success! Robot Backend: ${robotTelemetry.backend}\nMode: ${robotTelemetry.robot?.mode}\nBattery: ${robotTelemetry.robot?.battery_voltage}V`);
+    } else {
+        alert("Robot is currently unreachable. Make sure the robot server is running on the Stretch 2 (python physical_robot/robot_server.py).");
+    }
+}
+
+async function testRobotSpeaker() {
+    const phrase = prompt("Enter text to speak on robot speaker:", "Hello! Testing Stretch 2 on-board audio speaker. One, two, three.");
+    if (!phrase) return;
+    try {
+        const res = await fetch('/api/robot/test_tts', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ text: phrase })
+        });
+        const d = await res.json();
+        alert(`Speaker triggered: "${phrase}"`);
+    } catch (e) {
+        alert("TTS trigger error: " + e);
+    }
+}
+
+async function testClarificationGesture() {
+    try {
+        await fetch('/api/robot/test_gesture', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ type: 'inquiry_sweep' })
+        });
+        alert("Inquiry Gesture triggered on robot! Robot is extending arm and sweeping between options.");
+    } catch (e) {
+        alert("Gesture trigger error: " + e);
+    }
+}
+
+async function testConfirmNod() {
+    try {
+        await fetch('/api/robot/test_gesture', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ type: 'nod' })
+        });
+        alert("Confirm Nod gesture triggered!");
+    } catch (e) {
+        alert("Nod error: " + e);
+    }
+}
+
+async function alignCameraToHand() {
+    try {
+        await fetch('/api/robot/align_camera', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ mode: 'workspace' })
+        });
+        appendLogMessage("Vision Gaze", "Camera optical axis pivoted to align directly with hand and tabletop workspace.", "gesture");
+    } catch (e) {
+        alert("Camera alignment error: " + e);
+    }
+}
+
+async function stowRobotArm() {
+    try {
+        await fetch('/api/robot/stow', { method: 'POST' });
+        alert("Robot arm stowed in safe transit pose.");
+    } catch (e) {
+        alert("Stow error: " + e);
+    }
+}
+
+// --- ADMIN DASHBOARD & SETUP LOGIC ---
 function loginAdmin() {
-    if(document.getElementById('admin-pass').value === ADMIN_PASS) {
+    if (document.getElementById('admin-pass').value === ADMIN_PASS) {
         showScreen('admin-dashboard');
+        fetchRobotStatus();
     } else {
         alert("Incorrect Password");
     }
@@ -60,15 +217,20 @@ function setupTestUser() {
 }
 
 function resumeUser() {
-    const uuid = document.getElementById('admin-resume-uuid').value;
-    if(!uuid) { alert("Enter a valid UUID"); return; }
+    const uuid = document.getElementById('admin-resume-uuid').value.trim();
+    if (!uuid) { alert("Enter a valid UUID"); return; }
     sessionData.user.uuid = uuid;
     sessionData.user.studyType = "within"; // Default for resumed
     alert(`Resuming Participant: ${uuid}\n\nPlease hand the device to the user.`);
     showScreen('onboarding');
 }
 
-function openAdminModal() { document.getElementById('admin-modal').classList.remove('hidden'); }
+function openAdminModal() { 
+    document.getElementById('admin-modal').classList.remove('hidden'); 
+    document.getElementById('modal-user-uuid').innerText = sessionData.user.uuid || 'None';
+    document.getElementById('modal-trial-cond').innerText = currentTrialData.scenario || 'None';
+}
+
 function closeAdminModal() { 
     document.getElementById('admin-modal').classList.add('hidden');
     document.getElementById('admin-modal-actions').classList.add('hidden');
@@ -77,7 +239,7 @@ function closeAdminModal() {
 }
 
 function unlockAdminModal() {
-    if(document.getElementById('modal-admin-pass').value === ADMIN_PASS) {
+    if (document.getElementById('modal-admin-pass').value === ADMIN_PASS) {
         document.getElementById('admin-modal-actions').classList.remove('hidden');
         document.getElementById('modal-unlock-btn').classList.add('hidden');
     } else {
@@ -90,7 +252,7 @@ function pauseStudy() {
 }
 
 function restartStudy() {
-    if(confirm("Are you sure you want to restart this participant's session? All unsaved current progress will be lost.")) {
+    if (confirm("Are you sure you want to restart this participant's session? All unsaved current progress will be lost.")) {
         closeAdminModal();
         currentTrialIndex = 0;
         showScreen('onboarding');
@@ -98,7 +260,7 @@ function restartStudy() {
 }
 
 async function deleteParticipant() {
-    if(confirm("WARNING: This will permanently delete ALL data for this UUID from the database. Proceed?")) {
+    if (confirm("WARNING: This will permanently delete ALL data for this UUID from the database. Proceed?")) {
         try {
             await fetch('/api/delete_user', {
                 method: 'POST',
@@ -107,15 +269,15 @@ async function deleteParticipant() {
             });
             alert("Participant Data Deleted.");
             closeAdminModal();
-            window.location.reload(); // Reset whole app back to Admin Login
-        } catch(e) {
+            window.location.reload();
+        } catch (e) {
             console.error(e);
             alert("Failed to delete.");
         }
     }
 }
 
-// --- SPEECH TO TEXT LOGIC ---
+// --- SPEECH RECOGNITION (STT) LOGIC ---
 let recognition = null;
 let isRecording = false;
 
@@ -128,9 +290,11 @@ if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
     recognition.onstart = function() {
         isRecording = true;
         const micBtn = document.getElementById('mic-btn');
-        micBtn.classList.remove('bg-red-500', 'hover:bg-red-600');
-        micBtn.classList.add('bg-green-500', 'hover:bg-green-600', 'animate-pulse');
-        micBtn.innerText = '🔴 Listening...';
+        if (micBtn) {
+            micBtn.classList.remove('bg-red-500', 'hover:bg-red-600');
+            micBtn.classList.add('bg-green-500', 'hover:bg-green-600', 'animate-pulse');
+            document.getElementById('mic-text').innerText = 'Listening...';
+        }
     };
 
     recognition.onresult = function(event) {
@@ -139,12 +303,17 @@ if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
             transcript += event.results[i][0].transcript;
         }
         
-        if (!document.getElementById('screen-tutorial').classList.contains('hidden')) {
-            document.getElementById('tutorial-transcript').innerText = transcript;
-            document.getElementById('tutorial-transcript').classList.remove('text-gray-500', 'italic');
-            document.getElementById('tutorial-transcript').classList.add('text-black');
+        const tutorialScreen = document.getElementById('screen-tutorial');
+        if (tutorialScreen && !tutorialScreen.classList.contains('hidden')) {
+            const transcriptSpan = document.getElementById('tutorial-transcript');
+            if (transcriptSpan) {
+                transcriptSpan.innerText = transcript;
+                transcriptSpan.classList.remove('text-gray-500', 'italic');
+                transcriptSpan.classList.add('text-black');
+            }
         } else {
-            document.getElementById('command-input').value = transcript;
+            const cmdInput = document.getElementById('command-input');
+            if (cmdInput) cmdInput.value = transcript;
         }
     };
 
@@ -157,27 +326,29 @@ if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
         stopRecordingUI();
     };
 } else {
-    console.warn("Web Speech API is not supported in this browser.");
+    console.warn("Web Speech API not supported in this browser.");
 }
 
 function stopRecordingUI() {
     isRecording = false;
     const micBtn = document.getElementById('mic-btn');
-    micBtn.classList.remove('bg-green-500', 'hover:bg-green-600', 'animate-pulse');
-    micBtn.classList.add('bg-red-500', 'hover:bg-red-600');
-    micBtn.innerText = '🎤 Speak';
+    if (micBtn) {
+        micBtn.classList.remove('bg-green-500', 'hover:bg-green-600', 'animate-pulse');
+        micBtn.classList.add('bg-red-500', 'hover:bg-red-600');
+        document.getElementById('mic-text').innerText = 'Speak';
+    }
 }
 
 function toggleSpeechRecognition() {
     if (!recognition) {
-        alert("Speech Recognition is not supported in your current browser. Please use Google Chrome or Microsoft Edge.");
+        alert("Speech Recognition is not supported in this browser. Please use Chrome or Edge.");
         return;
     }
-    
     if (isRecording) {
         recognition.stop();
     } else {
-        document.getElementById('command-input').value = '';
+        const cmdInput = document.getElementById('command-input');
+        if (cmdInput) cmdInput.value = '';
         recognition.start();
     }
 }
@@ -185,7 +356,7 @@ function toggleSpeechRecognition() {
 // --- TUTORIAL LOGIC ---
 function startTutorial() {
     const age = document.getElementById('user-age').value;
-    if(!age) { alert("Please enter your age."); return; }
+    if (!age) { alert("Please enter your age."); return; }
     sessionData.user.age = age;
     showScreen('tutorial');
 }
@@ -219,16 +390,18 @@ async function recordTestAudio() {
         btn.classList.add('bg-green-500');
         
         if (recognition) {
-            document.getElementById('tutorial-transcript').innerText = "Listening...";
-            document.getElementById('tutorial-transcript').classList.add('italic', 'text-gray-500');
-            document.getElementById('tutorial-transcript').classList.remove('text-black');
+            const transcriptSpan = document.getElementById('tutorial-transcript');
+            if (transcriptSpan) {
+                transcriptSpan.innerText = "Listening...";
+                transcriptSpan.classList.add('italic', 'text-gray-500');
+                transcriptSpan.classList.remove('text-black');
+            }
             recognition.start();
         }
         
-        // Record for 3 seconds then stop
         setTimeout(() => {
-            if(testMediaRecorder.state === "recording") testMediaRecorder.stop();
-            if(recognition) {
+            if (testMediaRecorder && testMediaRecorder.state === "recording") testMediaRecorder.stop();
+            if (recognition) {
                 try { recognition.stop(); } catch(e) {}
             }
         }, 3000);
@@ -239,11 +412,12 @@ async function recordTestAudio() {
     }
 }
 
-function finishTutorial() { startTrials(); }
+function finishTutorial() { 
+    startTrials(); 
+}
 
-// --- USER LOGIC ---
+// --- TRIAL EXECUTION & CONDITION MAPPING ---
 function startTrials() {
-    // Admin Study Type Logic applied
     if (sessionData.user.studyType === 'between-immediate') {
         scenarios = ['Immediate (No Clarification)'];
     } else if (sessionData.user.studyType === 'between-audio') {
@@ -268,7 +442,19 @@ function loadTrial() {
     const scenario = scenarios[currentTrialIndex];
     document.getElementById('trial-counter').innerText = currentTrialIndex + 1;
     
-    // Reset trial data
+    // Clear speech overlay & conversation log
+    hideRobotSpeech();
+    const logBox = document.getElementById('interaction-log-box');
+    if (logBox) {
+        logBox.innerHTML = `<div class="text-gray-400 italic">Trial ${currentTrialIndex + 1} started. Issue a command to the robot below.</div>`;
+    }
+
+    // Refresh live video stream source to ensure active connection
+    const streamImg = document.getElementById('robot-live-stream');
+    if (streamImg) {
+        streamImg.src = "/api/robot/video_feed?t=" + Date.now();
+    }
+
     currentTrialData = {
         scenario: scenario,
         interactionLogs: []
@@ -278,42 +464,157 @@ function loadTrial() {
     showScreen('trial');
 }
 
+// Map human readable scenario string to API condition parameter
+function getApiCondition(scenario) {
+    const s = scenario.toLowerCase();
+    if (s.includes('immediate')) return 'immediate';
+    if (s.includes('audio')) return 'audio';
+    if (s.includes('gesture')) return 'gesture';
+    if (s.includes('hybrid')) return 'hybrid';
+    return 'hybrid';
+}
+
+async function sendCommand() {
+    const inputField = document.getElementById('command-input');
+    const commandText = inputField.value.trim();
+    if (!commandText) return;
+
+    // Log human command in UI
+    appendLogMessage("You", commandText, "user");
+    inputField.value = '';
+
+    const sendBtn = document.getElementById('send-btn');
+    const originalText = sendBtn.innerHTML;
+    sendBtn.innerHTML = `<span>⏳ Processing...</span>`;
+    sendBtn.disabled = true;
+
+    const conditionParam = getApiCondition(currentTrialData.scenario);
+
+    // Record in trial session
+    currentTrialData.interactionLogs.push({
+        sender: 'user',
+        command: commandText,
+        condition: conditionParam,
+        timestamp: new Date().toISOString()
+    });
+
+    try {
+        const response = await fetch('/api/robot/command', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                instruction: commandText,
+                condition: conditionParam
+            })
+        });
+
+        const result = await response.json();
+        
+        // Log robot response in trial data
+        currentTrialData.interactionLogs.push({
+            sender: 'robot',
+            response: result,
+            timestamp: new Date().toISOString()
+        });
+
+        // Handle Robot's Multimodal Response
+        handleRobotResponse(result);
+
+    } catch (err) {
+        console.error("Robot command error:", err);
+        appendLogMessage("System", "Could not reach robot server. Please check connection.", "error");
+    } finally {
+        sendBtn.innerHTML = originalText;
+        sendBtn.disabled = false;
+    }
+}
+
+function speakOnLaptop(text) {
+    if ('speechSynthesis' in window && text) {
+        try {
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.rate = 0.95;
+            utterance.pitch = 1.0;
+            window.speechSynthesis.speak(utterance);
+        } catch (e) {
+            console.warn("Laptop TTS playback failed:", e);
+        }
+    }
+}
+
+function handleRobotResponse(result) {
+    if (result.robot_response) {
+        appendLogMessage("🤖 Robot", result.robot_response, "robot");
+        showRobotSpeech(result.robot_response, result.condition || "Clarification");
+
+        // Laptop Speaker TTS: Speaks clearly through laptop speaker for Audio and Hybrid conditions
+        const cond = (result.condition || currentTrialData.scenario || '').toLowerCase();
+        if (cond.includes('audio') || cond.includes('hybrid')) {
+            speakOnLaptop(result.robot_response);
+        }
+    }
+
+    if (result.clarification_needed) {
+        if (result.gesture_executed) {
+            appendLogMessage("🦾 Gesture", "Robot performed an inquiry sweep pointing between objects on table.", "gesture");
+        }
+        document.getElementById('command-input').focus();
+    } else if (result.status === "COMPLETED") {
+        appendLogMessage("✅ Status", `Task executed: ${result.action || 'Target identified.'}`, "success");
+    }
+}
+
+function appendLogMessage(sender, text, type) {
+    const logBox = document.getElementById('interaction-log-box');
+    if (!logBox) return;
+
+    let styleClass = "bg-gray-100 text-gray-800";
+    if (type === "user") styleClass = "bg-blue-50 text-blue-900 border-l-2 border-blue-500";
+    if (type === "robot") styleClass = "bg-purple-50 text-purple-900 border-l-2 border-purple-500";
+    if (type === "gesture") styleClass = "bg-yellow-50 text-yellow-900 italic";
+    if (type === "success") styleClass = "bg-green-50 text-green-900 font-semibold";
+    if (type === "error") styleClass = "bg-red-50 text-red-900";
+
+    const msgDiv = document.createElement('div');
+    msgDiv.className = `p-2 rounded ${styleClass}`;
+    msgDiv.innerHTML = `<strong>${sender}:</strong> ${text}`;
+    logBox.appendChild(msgDiv);
+    logBox.scrollTop = logBox.scrollHeight;
+}
+
+function showRobotSpeech(text, mode) {
+    const overlay = document.getElementById('robot-speech-overlay');
+    const spokenEl = document.getElementById('robot-spoken-text');
+    const badgeEl = document.getElementById('speech-mode-badge');
+    if (overlay && spokenEl) {
+        spokenEl.innerText = `"${text}"`;
+        if (badgeEl) badgeEl.innerText = mode.toUpperCase();
+        overlay.classList.remove('hidden');
+    }
+}
+
+function hideRobotSpeech() {
+    const overlay = document.getElementById('robot-speech-overlay');
+    if (overlay) overlay.classList.add('hidden');
+}
+
+async function replayAction() {
+    appendLogMessage("System", "Replaying last robot clarification gesture/speech...", "gesture");
+    try {
+        const res = await fetch('/api/robot/replay', { method: 'POST' });
+        const result = await res.json();
+        handleRobotResponse(result);
+    } catch (e) {
+        console.error("Replay error:", e);
+    }
+}
+
 function endTrial(isSuccess) {
     const durationSec = (Date.now() - trialStartTime) / 1000.0;
     currentTrialData.success = isSuccess;
     currentTrialData.duration_seconds = durationSec;
-    
-    // Move to evaluation
     showScreen('evaluation');
-}
-
-async function replayAction() {
-    // End the current trial with 'retried' status and save it
-    const durationSec = (Date.now() - trialStartTime) / 1000.0;
-    currentTrialData.success = "retried";
-    currentTrialData.duration_seconds = durationSec;
-    currentTrialData.evaluation = "none (retried)";
-    
-    sessionData.trials.push(currentTrialData);
-    
-    // Send to backend
-    try {
-        await fetch('/api/submit', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                user: sessionData.user,
-                trial_index: currentTrialIndex,
-                data: currentTrialData
-            })
-        });
-    } catch(e) {
-        console.error("Failed to save to backend:", e);
-    }
-    
-    alert("Replay signal sent to robot! Restarting this trial iteration.");
-    // Restart the current trial without advancing the index
-    loadTrial();
 }
 
 async function submitEval(event) {
@@ -327,7 +628,7 @@ async function submitEval(event) {
     currentTrialData.evaluation = evalResults;
     sessionData.trials.push(currentTrialData);
     
-    // Send to backend immediately to prevent data loss
+    // Save locally
     try {
         await fetch('/api/submit', {
             method: 'POST',
@@ -338,7 +639,7 @@ async function submitEval(event) {
                 data: currentTrialData
             })
         });
-    } catch(e) {
+    } catch (e) {
         console.error("Failed to save to backend:", e);
     }
     

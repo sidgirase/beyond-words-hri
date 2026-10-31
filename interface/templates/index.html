@@ -3,37 +3,92 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>HRI Ambiguity Resolution Study</title>
+    <title>HRI Ambiguity Resolution Study - Stretch 2</title>
     <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
     <link rel="stylesheet" href="/static/style.css">
 </head>
 <body class="bg-gray-100 min-h-screen text-gray-800 font-sans">
     
-    <div id="app" class="max-w-4xl mx-auto py-10 px-4 relative">
+    <div id="app" class="max-w-4xl mx-auto py-8 px-4 relative">
         
-        <!-- Admin Floating Button (Hidden on Admin screens, shown on User screens) -->
-        <button id="admin-float-btn" onclick="openAdminModal()" class="hidden fixed bottom-4 right-4 bg-gray-800 text-white p-3 rounded-full shadow-lg opacity-50 hover:opacity-100 transition z-50">
-            ⚙️ Admin
+        <!-- Admin Floating Button -->
+        <button id="admin-float-btn" onclick="openAdminModal()" class="hidden fixed bottom-4 right-4 bg-gray-800 text-white p-3 rounded-full shadow-lg opacity-60 hover:opacity-100 transition z-50 flex items-center gap-2">
+            <span>⚙️</span> <span class="text-xs font-semibold">Admin</span>
         </button>
 
         <!-- Admin Auth Screen -->
         <div id="screen-admin-login" class="screen bg-white rounded-xl shadow-lg p-8 max-w-md mx-auto mt-20">
-            <h1 class="text-2xl font-bold mb-6 text-center text-gray-800">Researcher Login</h1>
-            <input type="password" id="admin-pass" class="w-full border p-3 rounded mb-4 text-center" placeholder="Enter Password">
-            <button onclick="loginAdmin()" class="w-full bg-gray-800 text-white font-bold py-3 rounded hover:bg-gray-900 transition">Unlock</button>
+            <div class="text-center mb-6">
+                <span class="text-4xl">🤖</span>
+                <h1 class="text-2xl font-bold mt-2 text-gray-800">Researcher Login</h1>
+                <p class="text-sm text-gray-500">Stretch 2 Deployment & Kiosk Setup</p>
+            </div>
+            <input type="password" id="admin-pass" class="w-full border p-3 rounded mb-4 text-center font-mono" placeholder="Enter Password">
+            <button onclick="loginAdmin()" class="w-full bg-gray-800 text-white font-bold py-3 rounded hover:bg-gray-900 transition">Unlock Dashboard</button>
         </div>
 
         <!-- Admin Setup Dashboard -->
         <div id="screen-admin-dashboard" class="screen hidden bg-white rounded-xl shadow-lg p-8">
-            <h1 class="text-3xl font-bold mb-6 text-gray-800 border-b pb-4">Study Setup Dashboard</h1>
+            <div class="flex justify-between items-center border-b pb-4 mb-6">
+                <div>
+                    <h1 class="text-3xl font-bold text-gray-800">Study Setup Dashboard</h1>
+                    <p class="text-sm text-gray-500">Hello Robot Stretch 2 Physical Deployment Stack</p>
+                </div>
+                <!-- Live Robot Health Pill -->
+                <div id="admin-robot-status-pill" class="px-4 py-2 rounded-full text-xs font-mono font-bold bg-yellow-100 text-yellow-800 border border-yellow-300">
+                    Checking Robot...
+                </div>
+            </div>
+
+            <!-- Hardware Diagnostic & Configuration Panel -->
+            <div class="bg-blue-50 border border-blue-200 rounded-lg p-5 mb-8">
+                <h3 class="text-md font-bold text-blue-900 mb-3 flex items-center gap-2">
+                    <span>📡</span> Robot Hardware Link & Diagnostics
+                </h3>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                    <div class="md:col-span-2">
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">Robot Server Endpoint (SSH IP: 192.168.1.17)</label>
+                        <div class="flex gap-2">
+                            <input type="text" id="admin-robot-url" class="flex-1 border p-2 rounded text-sm font-mono" value="http://192.168.1.17:5001" placeholder="http://192.168.1.17:5001">
+                            <button onclick="saveRobotConfig()" class="bg-blue-600 text-white text-xs px-4 py-2 rounded font-bold hover:bg-blue-700">Save</button>
+                            <button onclick="checkRobotConnection()" class="bg-gray-700 text-white text-xs px-3 py-2 rounded font-bold hover:bg-gray-800">Ping</button>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">Battery / Lidar Clearance</label>
+                        <div id="admin-telemetry-readout" class="text-xs bg-white p-2 rounded border font-mono text-gray-700">
+                            Battery: -- | Lidar: --
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Hardware Action Buttons -->
+                <div class="flex flex-wrap gap-2 pt-2 border-t border-blue-200">
+                    <button onclick="alignCameraToHand()" class="bg-blue-600 text-white text-xs px-3 py-1.5 rounded hover:bg-blue-700 flex items-center gap-1 font-semibold">
+                        <span>🎯</span> Align Camera to Hand & Table
+                    </button>
+                    <button onclick="testRobotSpeaker()" class="bg-indigo-600 text-white text-xs px-3 py-1.5 rounded hover:bg-indigo-700 flex items-center gap-1 font-semibold">
+                        <span>🔊</span> Test Speaker (TTS)
+                    </button>
+                    <button onclick="testClarificationGesture()" class="bg-purple-600 text-white text-xs px-3 py-1.5 rounded hover:bg-purple-700 flex items-center gap-1 font-semibold">
+                        <span>🦾</span> Test Inquiry Gesture
+                    </button>
+                    <button onclick="testConfirmNod()" class="bg-green-600 text-white text-xs px-3 py-1.5 rounded hover:bg-green-700 flex items-center gap-1 font-semibold">
+                        <span>👌</span> Test Confirm Nod
+                    </button>
+                    <button onclick="stowRobotArm()" class="bg-gray-600 text-white text-xs px-3 py-1.5 rounded hover:bg-gray-700 flex items-center gap-1 font-semibold">
+                        <span>🏠</span> Stow Arm
+                    </button>
+                </div>
+            </div>
             
-            <div class="grid grid-cols-2 gap-8">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <!-- New Participant -->
                 <div class="bg-gray-50 p-6 rounded-lg border">
                     <h2 class="text-xl font-bold mb-4">Start New Participant</h2>
                     <label class="block text-sm font-medium mb-2">Study Condition</label>
                     <select id="admin-study-type" class="w-full border p-2 rounded mb-6">
-                        <option value="within">Within-Subjects (All Modes)</option>
+                        <option value="within">Within-Subjects (All 4 Modes)</option>
                         <option value="between-immediate">Between-Subjects: Immediate</option>
                         <option value="between-audio">Between-Subjects: Audio Only</option>
                         <option value="between-gesture">Between-Subjects: Gesture Only</option>
@@ -54,28 +109,39 @@
         </div>
 
         <!-- Admin In-Study Modal -->
-        <div id="admin-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
-            <div class="bg-white rounded-lg p-6 max-w-sm w-full">
-                <h2 class="text-xl font-bold mb-4">Admin Controls</h2>
+        <div id="admin-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+            <div class="bg-white rounded-lg p-6 max-w-md w-full shadow-2xl">
+                <h2 class="text-xl font-bold mb-4 text-gray-800">Admin Study Controls</h2>
                 <input type="password" id="modal-admin-pass" class="w-full border p-2 rounded mb-4" placeholder="Enter Admin Password">
+                
                 <div id="admin-modal-actions" class="hidden space-y-3">
-                    <button onclick="pauseStudy()" class="w-full bg-yellow-500 text-white py-2 rounded">Pause / Block Screen</button>
-                    <button onclick="restartStudy()" class="w-full bg-blue-500 text-white py-2 rounded">Restart Participant</button>
-                    <button onclick="deleteParticipant()" class="w-full bg-red-600 text-white py-2 rounded font-bold">Delete Participant Data & Exit</button>
+                    <div class="p-3 bg-gray-100 rounded text-xs font-mono mb-2">
+                        <div>Participant: <span id="modal-user-uuid" class="font-bold">--</span></div>
+                        <div>Condition: <span id="modal-trial-cond" class="font-bold">--</span></div>
+                        <div id="modal-telemetry">Telemetry: Checking...</div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="testRobotSpeaker()" class="bg-indigo-600 text-white py-2 rounded text-xs font-bold hover:bg-indigo-700">🔊 Test Speaker</button>
+                        <button onclick="testClarificationGesture()" class="bg-purple-600 text-white py-2 rounded text-xs font-bold hover:bg-purple-700">🦾 Test Gesture</button>
+                    </div>
+                    <button onclick="pauseStudy()" class="w-full bg-yellow-500 text-white py-2 rounded font-bold hover:bg-yellow-600">Pause / Lock Screen</button>
+                    <button onclick="restartStudy()" class="w-full bg-blue-500 text-white py-2 rounded font-bold hover:bg-blue-600">Restart Participant</button>
+                    <button onclick="deleteParticipant()" class="w-full bg-red-600 text-white py-2 rounded font-bold hover:bg-red-700">Delete Participant Data & Exit</button>
                 </div>
-                <button onclick="unlockAdminModal()" id="modal-unlock-btn" class="w-full bg-gray-800 text-white py-2 rounded">Unlock Controls</button>
-                <button onclick="closeAdminModal()" class="w-full mt-3 text-gray-500 hover:text-gray-800 underline">Cancel</button>
+                
+                <button onclick="unlockAdminModal()" id="modal-unlock-btn" class="w-full bg-gray-800 text-white py-2 rounded font-bold hover:bg-gray-900 mt-2">Unlock Controls</button>
+                <button onclick="closeAdminModal()" class="w-full mt-3 text-gray-500 hover:text-gray-800 text-sm underline text-center block">Cancel</button>
             </div>
         </div>
 
         <!-- Onboarding Screen -->
         <div id="screen-onboarding" class="screen hidden bg-white rounded-xl shadow-lg p-8">
             <h1 class="text-3xl font-bold mb-4 text-blue-600 text-center">Welcome to our CS7633 - Human Robot Interaction Study!</h1>
-            <p class="mb-6 text-justify leading-relaxed">In this study, you will interact with the Stretch Robot Series. You will need to ask the robot to do a task like pick up a cup and place it near the bowl, or something that is possible in the environment.</p>
+            <p class="mb-6 text-justify leading-relaxed">In this study, you will interact with the Hello Robot Stretch Series. You will ask the robot to perform manipulation tasks on the table (such as picking up an item). The robot is equipped with vision, a mobile arm, an on-board speaker, and an expressive head/mast for interaction.</p>
             
             <div class="bg-blue-50 border-l-4 border-blue-500 p-4 mb-6">
-                <h3 class="font-bold mb-2">Consent & Data Usage</h3>
-                <p class="text-sm text-justify leading-relaxed">By proceeding, you consent to participate. All interaction data (commands, timings, and survey answers) will be logged anonymously and stored locally for research purposes only. No personally identifiable information will be retained.</p>
+                <h3 class="font-bold mb-2 text-blue-900">Consent & Data Usage</h3>
+                <p class="text-sm text-justify leading-relaxed text-blue-800">By proceeding, you consent to participate. All interaction data (commands, timings, and survey answers) will be logged anonymously and stored locally for research purposes only. No personally identifiable information will be retained.</p>
             </div>
 
             <h3 class="text-xl font-semibold mb-3">Participant Info</h3>
@@ -95,26 +161,26 @@
             
             <div class="mb-6 text-gray-700 text-justify leading-relaxed">
                 <h3 class="font-bold text-lg mb-2 text-blue-600">Your Task:</h3>
-                <p class="mb-4">You will command the robot to interact with objects on the table (e.g., "Pick up the blue cup"). Because the environment can be ambiguous, the robot may ask you for clarification using its voice, gestures, or both. You will answer the robot until it makes a decision.</p>
+                <p class="mb-4">You will command the robot to interact with objects on the table (e.g., "Pick up the blue cup"). Because the tabletop environment can be ambiguous, the robot may ask you for clarification using its voice, gestures, or both. You will answer the robot until it makes a decision.</p>
 
                 <h3 class="font-bold text-lg mb-2 text-blue-600">How to use the Interface:</h3>
                 <ul class="list-disc pl-5 space-y-2">
-                    <li><strong>Send Commands:</strong> Use the text box or the <span class="bg-red-500 text-white px-2 py-1 rounded text-xs shadow-sm">🎤 Speak</span> button to reply to the robot.</li>
+                    <li><strong>Send Commands:</strong> Use the text box or the <span class="bg-red-500 text-white px-2 py-1 rounded text-xs shadow-sm">🎤 Speak</span> button to instruct or reply to the robot.</li>
                     <li><strong>Replay Robot Action:</strong> Click this if you missed what the robot just said or pointed at, and need it to repeat its action.</li>
                     <li><strong>Finish (Success):</strong> Click this when the episode is over and the robot has successfully identified the correct object.</li>
                     <li><strong>Finish (Failure):</strong> Click this if the episode ends and the robot completely failed or grabbed the wrong object.</li>
                 </ul>
             </div>
 
-            <h3 class="font-bold text-lg mb-3 border-t pt-4 text-gray-800">Microphone Check</h3>
-            <p class="mb-6 text-justify">Before we begin, please click "Record Test Audio", say "Hello Robot", and then play it back to confirm your microphone is working. <strong class="text-blue-600">Also verify that your speech is being transcribed into text accurately below.</strong></p>
+            <h3 class="font-bold text-lg mb-3 border-t pt-4 text-gray-800">Microphone & Speech Check</h3>
+            <p class="mb-4 text-justify">Before we begin, click "Record Test Audio", say "Hello Robot", and verify that your speech is transcribed accurately into text below.</p>
             
             <div class="bg-gray-50 p-6 rounded-lg border mb-6 text-center">
                 <button id="tutorial-record-btn" onclick="recordTestAudio()" class="bg-red-500 text-white px-6 py-2 rounded shadow hover:bg-red-600 transition mb-4">🔴 Record Test Audio (3s)</button>
                 <br>
                 <audio id="tutorial-audio-player" class="mx-auto hidden mb-4" controls></audio>
                 <div class="mt-4 p-3 bg-white border rounded text-left text-gray-700 min-h-[3.5rem]">
-                    <strong>Live Transcription:</strong> <span id="tutorial-transcript" class="italic text-gray-500">Awaiting speech...</span>
+                    <strong>Live Speech Transcription:</strong> <span id="tutorial-transcript" class="italic text-gray-500">Awaiting speech...</span>
                 </div>
             </div>
 
@@ -125,95 +191,139 @@
 
         <!-- Trial Screen -->
         <div id="screen-trial" class="screen hidden bg-white rounded-xl shadow-lg p-8">
-            <div class="flex justify-between items-center mb-6 border-b pb-4">
-                <h2 class="text-2xl font-bold text-gray-800">Robot Interaction Trial</h2>
-                <div class="text-sm bg-gray-200 px-4 py-2 rounded-full font-semibold">Trial <span id="trial-counter">1</span> / <span id="trial-total">4</span></div>
+            <div class="flex justify-between items-center mb-4 border-b pb-4">
+                <div>
+                    <h2 class="text-2xl font-bold text-gray-800">Robot Interaction Trial</h2>
+                    <p class="text-xs text-gray-500">Interact with Stretch 2 via speech or text commands</p>
+                </div>
+                <div class="flex items-center gap-3">
+                    <span id="trial-hud-badge" class="text-xs bg-gray-100 text-gray-700 px-3 py-1.5 rounded-full font-mono border">
+                        🟢 Robot Linked
+                    </span>
+                    <div class="text-sm bg-blue-100 text-blue-800 px-4 py-2 rounded-full font-bold">
+                        Trial <span id="trial-counter">1</span> / <span id="trial-total">4</span>
+                    </div>
+                </div>
             </div>
 
-            <!-- Live Camera Feed Placeholder -->
-            <div class="w-full bg-black h-96 rounded-lg mb-6 flex items-center justify-center relative overflow-hidden">
-                <div class="text-white text-center z-10">
-                    <p class="text-xl opacity-75">Live Robot Feed Placeholder</p>
-                    <p class="text-sm opacity-50">(WebRTC/MJPEG stream goes here)</p>
+            <!-- LIVE CAMERA FEED VIEWPORT -->
+            <div class="w-full bg-gray-900 h-96 rounded-lg mb-4 flex items-center justify-center relative overflow-hidden shadow-inner border border-gray-700">
+                <!-- Live Video Stream -->
+                <img id="robot-live-stream" src="/api/robot/video_feed" alt="Stretch 2 Camera Feed" class="w-full h-full object-cover">
+                
+                <!-- Live Connection Badge Overlay -->
+                <div class="absolute top-3 left-3 flex gap-2 z-20">
+                    <span id="stream-status-badge" class="bg-black bg-opacity-70 text-green-400 text-xs px-2.5 py-1 rounded-full flex items-center gap-1.5 border border-gray-700">
+                        <span class="w-2 h-2 rounded-full bg-green-400 animate-pulse"></span>
+                        <span id="stream-status-text">LIVE REALSENSE</span>
+                    </span>
                 </div>
-                <!-- You can swap the background for a live img tag with a rosbridge MJPEG URL -->
+                <div class="absolute top-3 right-3 flex gap-2 z-20">
+                    <button onclick="alignCameraToHand()" class="bg-gray-800 bg-opacity-85 hover:bg-opacity-100 text-white text-xs px-3 py-1 rounded-full flex items-center gap-1 border border-gray-600 shadow transition font-semibold" title="Pivots head camera directly down at hand and tabletop">
+                        <span>🎯</span> Align Gaze to Hand
+                    </button>
+                </div>
+
+                <!-- Active Robot Clarification Speech Overlay Bubble -->
+                <div id="robot-speech-overlay" class="hidden absolute bottom-3 left-3 right-3 bg-gray-900 bg-opacity-95 text-white p-3 rounded-lg border-l-4 border-blue-500 shadow-2xl z-20">
+                    <div class="flex items-center justify-between mb-1">
+                        <div class="flex items-center gap-2">
+                            <span class="text-lg">🤖</span>
+                            <strong class="text-blue-400 text-sm">Stretch 2 Robot:</strong>
+                        </div>
+                        <span id="speech-mode-badge" class="text-xs bg-blue-800 text-blue-100 px-2 py-0.5 rounded font-mono">Clarification Query</span>
+                    </div>
+                    <p id="robot-spoken-text" class="text-sm font-medium pl-6 text-gray-100">"..."</p>
+                </div>
+            </div>
+
+            <!-- Interaction Dialog / Conversation History Box -->
+            <div id="interaction-log-box" class="mb-4 p-3 bg-gray-50 rounded-lg border max-h-36 overflow-y-auto text-xs space-y-1.5">
+                <div class="text-gray-400 italic">Trial started. Issue a command to the robot below.</div>
             </div>
 
             <!-- Interaction Controls -->
             <div class="mb-6 p-4 bg-gray-50 rounded-lg border">
-                <h3 class="font-semibold mb-2">Send Command to Robot</h3>
+                <h3 class="font-semibold text-sm text-gray-700 mb-2">Send Command or Clarification to Robot</h3>
                 <div class="flex gap-2">
-                    <button id="mic-btn" onclick="toggleSpeechRecognition()" class="bg-red-500 text-white px-4 py-2 rounded shadow hover:bg-red-600 transition flex items-center justify-center" title="Click to Speak">
-                        🎤 Speak
+                    <button id="mic-btn" onclick="toggleSpeechRecognition()" class="bg-red-500 text-white px-5 py-2.5 rounded shadow hover:bg-red-600 transition flex items-center gap-1.5 font-bold text-sm" title="Click to Speak">
+                        <span>🎤</span> <span id="mic-text">Speak</span>
                     </button>
-                    <input type="text" id="command-input" class="flex-1 border p-2 rounded" placeholder="Type your command here or click Speak...">
-                    <button class="bg-gray-800 text-white px-6 py-2 rounded hover:bg-gray-900 transition">Send</button>
+                    <input type="text" id="command-input" class="flex-1 border p-2.5 rounded text-sm focus:ring-2 focus:ring-blue-500 outline-none" placeholder="e.g. 'Pick up the cup' or click Speak...">
+                    <button id="send-btn" onclick="sendCommand()" class="bg-gray-800 text-white px-6 py-2.5 rounded hover:bg-gray-900 transition font-bold text-sm flex items-center gap-1">
+                        <span>Send</span>
+                    </button>
                 </div>
             </div>
 
             <!-- Trial End Buttons -->
             <div class="flex gap-4">
-                <button onclick="endTrial(true)" class="flex-1 bg-green-500 text-white py-3 rounded font-semibold hover:bg-green-600 transition">Finish (Success)</button>
-                <button onclick="endTrial(false)" class="flex-1 bg-red-500 text-white py-3 rounded font-semibold hover:bg-red-600 transition">Finish (Failure)</button>
-                <button onclick="replayAction()" class="flex-1 bg-gray-300 text-gray-800 py-3 rounded font-semibold hover:bg-gray-400 transition">Replay Robot Action</button>
+                <button onclick="endTrial(true)" class="flex-1 bg-green-500 text-white py-3 rounded font-bold hover:bg-green-600 transition shadow">Finish (Success)</button>
+                <button onclick="endTrial(false)" class="flex-1 bg-red-500 text-white py-3 rounded font-bold hover:bg-red-600 transition shadow">Finish (Failure)</button>
+                <button onclick="replayAction()" class="flex-1 bg-gray-200 text-gray-800 py-3 rounded font-bold hover:bg-gray-300 transition border border-gray-300 flex items-center justify-center gap-1">
+                    <span>🔁</span> Replay Robot Action
+                </button>
             </div>
         </div>
 
-        <!-- Evaluation Screen -->
+        <!-- Evaluation Screen (IRB Questionnaires) -->
         <div id="screen-evaluation" class="screen hidden bg-white rounded-xl shadow-lg p-8">
-            <h2 class="text-2xl font-bold mb-6 text-center">Rate the Interaction</h2>
+            <h2 class="text-2xl font-bold mb-2 text-center text-gray-800">Rate the Interaction</h2>
+            <p class="text-sm text-center text-gray-500 mb-8">Please provide your honest feedback regarding the robot's behavior in this trial.</p>
             
             <form id="eval-form" onsubmit="submitEval(event)">
                 <!-- Godspeed: Intelligence -->
-                <div class="mb-8">
-                    <h3 class="text-lg font-semibold mb-3 border-b pb-2">Perceived Intelligence</h3>
-                    <div class="scale-row">
-                        <span>Incompetent</span>
-                        <input type="radio" name="gs-comp" value="1" required><input type="radio" name="gs-comp" value="2"><input type="radio" name="gs-comp" value="3"><input type="radio" name="gs-comp" value="4"><input type="radio" name="gs-comp" value="5">
-                        <span>Competent</span>
+                <div class="mb-8 p-4 bg-gray-50 rounded-lg border">
+                    <h3 class="text-md font-bold mb-1 text-gray-800">Perceived Intelligence (Bartneck et al., 2009)</h3>
+                    <p class="text-xs text-gray-500 mb-4">Rate the robot's perceived capability during this trial:</p>
+                    <div class="scale-row flex justify-between items-center text-sm font-medium">
+                        <span class="text-red-600 font-semibold">1 (Incompetent)</span>
+                        <label class="flex items-center gap-1"><input type="radio" name="gs-comp" value="1" required> 1</label>
+                        <label class="flex items-center gap-1"><input type="radio" name="gs-comp" value="2"> 2</label>
+                        <label class="flex items-center gap-1"><input type="radio" name="gs-comp" value="3"> 3</label>
+                        <label class="flex items-center gap-1"><input type="radio" name="gs-comp" value="4"> 4</label>
+                        <label class="flex items-center gap-1"><input type="radio" name="gs-comp" value="5"> 5</label>
+                        <span class="text-green-600 font-semibold">5 (Competent)</span>
                     </div>
                 </div>
 
-                <!-- Trust -->
-                <div class="mb-8">
-                    <h3 class="text-lg font-semibold mb-3 border-b pb-2">Trust</h3>
-                    <div class="scale-row">
-                        <span class="w-1/3">I am confident in the robot's ability to identify the correct object.</span>
-                        <div class="w-2/3 flex justify-between">
-                            <label><input type="radio" name="trust-1" value="1" required> 1 (Strongly Disagree)</label>
-                            <label><input type="radio" name="trust-1" value="2"> 2</label>
-                            <label><input type="radio" name="trust-1" value="3"> 3</label>
-                            <label><input type="radio" name="trust-1" value="4"> 4</label>
-                            <label><input type="radio" name="trust-1" value="5"> 5 (Strongly Agree)</label>
-                        </div>
+                <!-- Trust in Automated Systems -->
+                <div class="mb-8 p-4 bg-gray-50 rounded-lg border">
+                    <h3 class="text-md font-bold mb-1 text-gray-800">Trust in Automated Systems (Jian et al., 2000)</h3>
+                    <p class="text-xs text-gray-500 mb-4">"I am confident in the robot's ability to identify the correct object."</p>
+                    <div class="flex justify-between items-center text-xs md:text-sm font-medium">
+                        <label><input type="radio" name="trust-1" value="1" required> 1 (Strongly Disagree)</label>
+                        <label><input type="radio" name="trust-1" value="2"> 2</label>
+                        <label><input type="radio" name="trust-1" value="3"> 3</label>
+                        <label><input type="radio" name="trust-1" value="4"> 4</label>
+                        <label><input type="radio" name="trust-1" value="5"> 5 (Strongly Agree)</label>
                     </div>
                 </div>
 
                 <!-- Clarification Effectiveness -->
-                <div class="mb-8">
-                    <h3 class="text-lg font-semibold mb-3 border-b pb-2">Clarification Effectiveness</h3>
-                    <div class="scale-row">
-                        <span class="w-1/3">It was immediately clear what the robot was asking.</span>
-                        <div class="w-2/3 flex justify-between">
-                            <label><input type="radio" name="clarity-1" value="1" required> 1 (Strongly Disagree)</label>
-                            <label><input type="radio" name="clarity-1" value="2"> 2</label>
-                            <label><input type="radio" name="clarity-1" value="3"> 3</label>
-                            <label><input type="radio" name="clarity-1" value="4"> 4</label>
-                            <label><input type="radio" name="clarity-1" value="5"> 5 (Strongly Agree)</label>
-                        </div>
+                <div class="mb-8 p-4 bg-gray-50 rounded-lg border">
+                    <h3 class="text-md font-bold mb-1 text-gray-800">Clarification Effectiveness</h3>
+                    <p class="text-xs text-gray-500 mb-4">"It was immediately clear what the robot was asking or indicating."</p>
+                    <div class="flex justify-between items-center text-xs md:text-sm font-medium">
+                        <label><input type="radio" name="clarity-1" value="1" required> 1 (Strongly Disagree)</label>
+                        <label><input type="radio" name="clarity-1" value="2"> 2</label>
+                        <label><input type="radio" name="clarity-1" value="3"> 3</label>
+                        <label><input type="radio" name="clarity-1" value="4"> 4</label>
+                        <label><input type="radio" name="clarity-1" value="5"> 5 (Strongly Agree)</label>
                     </div>
                 </div>
 
-                <button type="submit" class="w-full bg-blue-600 text-white font-bold py-3 rounded hover:bg-blue-700 transition">Submit & Next</button>
+                <button type="submit" class="w-full bg-blue-600 text-white font-bold py-3 rounded hover:bg-blue-700 transition shadow">Submit Ratings & Proceed</button>
             </form>
         </div>
 
         <!-- Debrief Screen -->
-        <div id="screen-debrief" class="screen hidden bg-white rounded-xl shadow-lg p-8 text-center">
-            <h1 class="text-4xl font-bold mb-4 text-green-500">Study Complete!</h1>
-            <p class="text-lg mb-6">Thank you for participating. Your responses have been recorded.</p>
-            <p class="text-gray-500 text-sm mb-8">Please hand the device back to the researcher.</p>
-            <button onclick="window.location.reload()" class="bg-gray-800 text-white font-bold py-3 px-8 rounded hover:bg-gray-900 transition">Finish & Lock Device</button>
+        <div id="screen-debrief" class="screen hidden bg-white rounded-xl shadow-lg p-10 text-center">
+            <span class="text-6xl mb-4 block">🎉</span>
+            <h1 class="text-4xl font-bold mb-4 text-green-600">Study Complete!</h1>
+            <p class="text-lg mb-4 text-gray-700">Thank you for participating in our evaluation of robot clarification strategies.</p>
+            <p class="text-gray-500 text-sm mb-8">All telemetry and evaluation responses have been stored securely. Please hand the device back to the researcher.</p>
+            <button onclick="window.location.reload()" class="bg-gray-800 text-white font-bold py-3 px-8 rounded hover:bg-gray-900 transition">Finish & Lock Session</button>
         </div>
 
     </div>
